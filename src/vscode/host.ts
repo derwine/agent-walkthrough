@@ -4,11 +4,11 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { safeRelative } from '../core/paths';
 import { Host, Snapshot, Step } from '../core/types';
+import { Narrator } from './narrator';
 
 export class VsCodeHost implements Host {
-  private comments = vscode.comments.createCommentController('walkthrough', 'Walkthrough Mode');
-  private threads = new Map<number, vscode.CommentThread>();
-  private current?: vscode.CommentThread;
+  private narrator = new Narrator();
+  private hasStep = false;
   private highlight = vscode.window.createTextEditorDecorationType({
     isWholeLine: true,
     backgroundColor: new vscode.ThemeColor('editor.wordHighlightStrongBackground'),
@@ -71,7 +71,7 @@ export class VsCodeHost implements Host {
 
   async show(step: Step, endOffset: number): Promise<void> {
     const doc = await this.doc(step.file);
-    const editor = await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true });
+    const editor = await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true, viewColumn: vscode.ViewColumn.One });
     const range = new vscode.Range(this.position(doc, step.start), this.position(doc, endOffset));
     editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
   }
@@ -80,40 +80,27 @@ export class VsCodeHost implements Host {
     const uri = this.uri(step.file);
     const editor = vscode.window.visibleTextEditors.find((e) => e.document.uri.fsPath === uri.fsPath);
     const doc = editor?.document;
-    const range = doc
-      ? new vscode.Range(this.position(doc, step.start), this.position(doc, endOffset))
-      : new vscode.Range(0, 0, 0, 0);
+    const range = doc ? this.lines(doc, step.start, endOffset) : new vscode.Range(0, 0, 0, 0);
     editor?.setDecorations(this.highlight, [range]);
     editor?.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
-
-    let thread = this.threads.get(step.id);
-    if (!thread) {
-      if (this.current) this.current.collapsibleState = vscode.CommentThreadCollapsibleState.Collapsed;
-      thread = this.comments.createCommentThread(uri, range, [this.comment(`**${step.what}**\n\n${step.why}`)]);
-      thread.label = `Step ${step.id}`;
-      thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
-      this.threads.set(step.id, thread);
-      this.current = thread;
-    }
-    thread.range = range;
+    this.hasStep = true;
+    this.narrator.show({ head: `Step ${step.id}`, text: step.what, why: step.why });
   }
 
-  private comment(text: string): vscode.Comment {
-    const body = new vscode.MarkdownString(text);
-    body.isTrusted = false;
-    return { body, mode: vscode.CommentMode.Preview, author: { name: 'Pip' } };
+  /** The edit's range, without a trailing line break pulling the next line into it. */
+  private lines(doc: vscode.TextDocument, start: number, end: number): vscode.Range {
+    const a = this.position(doc, start);
+    let b = this.position(doc, end);
+    if (b.character === 0 && b.line > a.line) b = doc.lineAt(b.line - 1).range.end;
+    return new vscode.Range(a, b);
   }
 
   reverted(step: Step): void {
-    const thread = this.threads.get(step.id);
-    if (thread === this.current) this.current = undefined;
-    thread?.dispose();
-    this.threads.delete(step.id);
     for (const editor of vscode.window.visibleTextEditors) editor.setDecorations(this.highlight, []);
   }
 
   answer(text: string): void {
-    if (this.current) this.current.comments = [...this.current.comments, this.comment(text)];
+    this.narrator.show({ head: 'Answer', text });
   }
 
   async reveal(step: Step): Promise<void> {
@@ -121,7 +108,7 @@ export class VsCodeHost implements Host {
     const at = doc.getText().replace(/\r\n/g, '\n').indexOf(step.newText);
     const start = at >= 0 ? at : Math.min(step.start, doc.getText().length);
     const range = new vscode.Range(this.position(doc, start), this.position(doc, at >= 0 ? at + step.newText.length : start));
-    const editor = await vscode.window.showTextDocument(doc, { preview: false });
+    const editor = await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.One });
     editor.setDecorations(this.highlight, [range]);
     editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
   }
@@ -141,10 +128,14 @@ export class VsCodeHost implements Host {
     });
   }
 
-  changed(snapshot: Snapshot): void { this.onChange(snapshot); }
+  changed(snapshot: Snapshot): void {
+    if (snapshot.state === 'idle') this.narrator.dispose();
+    else if (!this.hasStep && snapshot.state !== 'awaiting-approval') this.narrator.show({ head: snapshot.phase, text: snapshot.message });
+    this.onChange(snapshot);
+  }
 
   dispose(): void {
-    this.comments.dispose();
+    this.narrator.dispose();
     this.highlight.dispose();
     this.output.dispose();
   }
