@@ -34,6 +34,8 @@ Step back, step forward, speed and stop are in the side panel.
 - `walkthrough.advance`: `auto` (default) or `manual`
 - `walkthrough.testCommand`: for example `npm test`. You are asked before every run.
 - `walkthrough.claudePath`: set this if Claude Code is not found
+- `walkthrough.auth`: `auto` (default) uses your environment; `subscription` ignores API keys and cloud providers and uses your Claude Code sign-in
+- `walkthrough.model`: for example `sonnet` or `opus`; empty uses Claude Code default
 
 ## How it stays in bounds
 

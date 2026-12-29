@@ -74,11 +74,30 @@ export function buildTools(session: Session) {
   ];
 }
 
-export function buildOptions(root: string, claudePath: string, session: Session, abortController: AbortController): Options {
+export interface ClaudeSettings {
+  /** "auto" keeps the environment as is; "subscription" ignores API keys and cloud providers so the Claude Code login is used. */
+  auth: 'auto' | 'subscription';
+  /** Empty means Claude Code's default model. */
+  model: string;
+}
+
+const PROVIDER_ENV = [
+  'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL',
+  'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_FOUNDRY',
+];
+
+export function agentEnv(base: NodeJS.ProcessEnv, auth: ClaudeSettings['auth']): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = { ...base };
+  if (auth === 'subscription') for (const key of PROVIDER_ENV) delete env[key];
+  return env;
+}
+
+export function buildOptions(root: string, claudePath: string, session: Session, abortController: AbortController, settings: ClaudeSettings = { auth: 'auto', model: '' }): Options {
   const tools = buildTools(session);
   const DAY = String(24 * 60 * 60 * 1000);
   return {
     cwd: root,
+    ...(settings.model ? { model: settings.model } : {}),
     pathToClaudeCodeExecutable: claudePath,
     abortController,
     systemPrompt: SYSTEM,
@@ -104,21 +123,28 @@ export function buildOptions(root: string, claudePath: string, session: Session,
       }],
     },
     // Tool calls block while the user reads, pauses or decides.
-    env: { ...process.env, MCP_TOOL_TIMEOUT: DAY, CLAUDE_CODE_STREAM_CLOSE_TIMEOUT: DAY },
+    env: { ...agentEnv(process.env, settings.auth), MCP_TOOL_TIMEOUT: DAY, CLAUDE_CODE_STREAM_CLOSE_TIMEOUT: DAY },
   };
 }
 
 export class ClaudeAgent implements Agent {
-  constructor(private root: string, private claudePath: string) {}
+  constructor(private root: string, private claudePath: string, private settings: ClaudeSettings = { auth: 'auto', model: '' }) {}
 
   async run(ticket: string, session: Session, signal: AbortSignal): Promise<void> {
     const abort = new AbortController();
     signal.addEventListener('abort', () => abort.abort());
     const prompt = `Implement this ticket.\n\n<ticket>\n${ticket}\n</ticket>`;
-    for await (const message of query({ prompt, options: buildOptions(this.root, this.claudePath, session, abort) })) {
-      if (message.type === 'result' && message.subtype !== 'success') {
-        throw new Error(`Claude stopped: ${message.subtype}`);
+    try {
+      for await (const message of query({ prompt, options: buildOptions(this.root, this.claudePath, session, abort, this.settings) })) {
+        if (message.type === 'result' && message.subtype !== 'success') {
+          throw new Error(`Claude stopped: ${message.subtype}`);
+        }
       }
+    } catch (e) {
+      if (e instanceof Error && /not logged in|\/login/i.test(e.message)) {
+        throw new Error('Claude Code is not signed in. Run "claude" in a terminal and use /login, or set walkthrough.auth to "auto" if you use an API key or a cloud provider.');
+      }
+      throw e;
     }
     if (session.state !== 'done' && !signal.aborted) throw new Error('Claude ended before finishing the walkthrough.');
   }

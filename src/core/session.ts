@@ -259,6 +259,8 @@ export class Session {
       const end = typed < 0 ? start + step.oldText.length : start + from;
       await this.host.replace(step.file, start + from, end, newText.slice(from, to));
       typed = to;
+      // Keep the highlight on the line being typed (once per new line).
+      if (newText.slice(from, to).includes('\n')) this.host.narrate(step, start + to);
       expected = head + newText.slice(0, to) + tail;
     }
     if (typed < 0 || (newText.length === 0 && expected === before)) {

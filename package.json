@@ -148,6 +148,22 @@
           "scope": "resource",
           "description": "Command that runs your tests. You are asked before every run."
         },
+        "walkthrough.auth": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "subscription"
+          ],
+          "default": "auto",
+          "scope": "machine",
+          "description": "auto uses your environment as is (API key, Vertex, Bedrock or Claude Code login). subscription ignores API keys and cloud providers and uses your Claude Code sign-in."
+        },
+        "walkthrough.model": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Model for the agent, for example sonnet or opus. Empty uses Claude Code's default."
+        },
         "walkthrough.claudePath": {
           "type": "string",
           "default": "",

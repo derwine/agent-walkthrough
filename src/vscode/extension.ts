@@ -44,7 +44,8 @@ export function activate(context: vscode.ExtensionContext) {
     create(root: string): Agent {
       const claude = findClaude(vscode.workspace.getConfiguration('walkthrough').get<string>('claudePath', ''));
       if (!claude) throw new Error('Claude Code was not found. Install it, or set walkthrough.claudePath.');
-      return new ClaudeAgent(root, claude);
+      const cfg = vscode.workspace.getConfiguration('walkthrough');
+      return new ClaudeAgent(root, claude, { auth: cfg.get<'auto' | 'subscription'>('auth', 'auto'), model: cfg.get<string>('model', '').trim() });
     }
   }
 
