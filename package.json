@@ -1,0 +1,160 @@
+{
+  "name": "agent-walkthrough",
+  "version": "0.1.0",
+  "description": "An agent that implements a ticket while walking you through every change.",
+  "main": "./dist/extension.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/vscode/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js --log-level=warning --define:import.meta.url=importMetaUrl --inject:scripts/import-meta.js",
+    "test": "node scripts/test.js",
+    "test:vscode": "npm run build && esbuild test/vscode/*.ts --bundle --platform=node --external:vscode --packages=external --outdir=out-vscode --log-level=warning && node out-vscode/run.js",
+    "package": "npm run typecheck && npm run build && vsce package --no-dependencies"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.358",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "1.90",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  },
+  "displayName": "Agent Walkthrough",
+  "publisher": "derwine",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0",
+    "node": ">=20"
+  },
+  "categories": [
+    "AI",
+    "Education"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/derwine/agent-walkthrough.git"
+  },
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "walkthrough.start",
+        "title": "Start from Selection or File",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.demo",
+        "title": "Run Demo (no model)",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.interrupt",
+        "title": "Interrupt",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.resume",
+        "title": "Resume",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.togglePause",
+        "title": "Pause or Resume",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.stepBack",
+        "title": "Step Back",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.stepForward",
+        "title": "Step Forward",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.speed",
+        "title": "Change Speed",
+        "category": "Walkthrough"
+      },
+      {
+        "command": "walkthrough.stop",
+        "title": "Stop",
+        "category": "Walkthrough"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "walkthrough",
+          "title": "Walkthrough",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "walkthrough": [
+        {
+          "type": "webview",
+          "id": "walkthrough.panel",
+          "name": "Walkthrough"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "walkthrough.interrupt",
+        "key": "ctrl+alt+;",
+        "mac": "cmd+alt+;",
+        "when": "walkthrough.active"
+      },
+      {
+        "command": "walkthrough.togglePause",
+        "key": "ctrl+alt+'",
+        "mac": "cmd+alt+'",
+        "when": "walkthrough.active"
+      },
+      {
+        "command": "walkthrough.resume",
+        "key": "escape",
+        "when": "walkthrough.interrupted && editorTextFocus && !suggestWidgetVisible && !findWidgetVisible && !inSnippetMode && !editorHasSelection && !editorHasMultipleSelections && !renameInputVisible"
+      }
+    ],
+    "configuration": {
+      "title": "Agent Walkthrough",
+      "properties": {
+        "walkthrough.advance": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "manual"
+          ],
+          "default": "auto",
+          "description": "Move to the next step after a reading pause, or wait for Step Forward."
+        },
+        "walkthrough.testCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Command that runs your tests. You are asked before every run."
+        },
+        "walkthrough.claudePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path to the Claude Code executable. Empty means search PATH."
+        }
+      }
+    }
+  }
+}

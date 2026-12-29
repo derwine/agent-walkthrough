@@ -1,0 +1,15 @@
+body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 0 10px 20px; }
+[hidden] { display: none !important; }
+#phases { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+#phases span { padding: 1px 8px; border-radius: 10px; opacity: .6; border: 1px solid transparent; }
+#phases span.on { opacity: 1; border-color: var(--vscode-focusBorder); }
+#helper { display: flex; gap: 8px; align-items: flex-start; }
+#helper svg { width: 40px; flex: none; fill: #ff9f5a; stroke: #ff9f5a; }
+#helper .face { fill: #15171c; stroke: none; } #helper .eye { fill: #fff; stroke: none; }
+#message { margin: 4px 0; white-space: pre-wrap; }
+textarea { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); font-family: inherit; }
+button { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: 0; padding: 4px 10px; margin: 4px 4px 0 0; cursor: pointer; }
+button.second { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+button.link { background: none; color: var(--vscode-textLink-foreground); padding: 0; text-align: left; }
+button.reverted { text-decoration: line-through; opacity: .6; }
+#steps { list-style: none; padding: 0; } #steps li { margin-bottom: 8px; } small { display: block; opacity: .7; }
