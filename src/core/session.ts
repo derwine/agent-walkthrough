@@ -12,6 +12,8 @@ export interface Options {
   /** Delay between typed chunks and reading pause, in ms at 1x. */
   tickMs?: number;
   readMs?: number;
+  /** The plan was already approved elsewhere: the first propose_plan is accepted without asking. */
+  preapproved?: boolean;
 }
 
 interface UserMessage { kind: 'question' | 'redirect'; text: string }
@@ -50,6 +52,15 @@ export class Session {
       this.approved = false;
       this.summary = summary;
       this.plan = items;
+      if (this.opts.preapproved) {
+        // Only the first plan: a later one follows a redirect, and the user should see that.
+        this.opts.preapproved = false;
+        this.approved = true;
+        this.phase = 'Implement';
+        this.message = 'Plan was approved before the walkthrough started';
+        this.emit();
+        return this.withNotes('The user already approved this plan before the walkthrough started. Apply it with apply_step, one small change at a time.');
+      }
       this.phase = 'Plan';
       this.state = 'awaiting-approval';
       this.message = 'Waiting for you to approve the plan';

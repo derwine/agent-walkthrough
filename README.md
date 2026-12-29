@@ -19,6 +19,17 @@ Or open this folder in VS Code and press F5.
 1. Open a folder and run **Walkthrough: Run Demo (no model)**. It creates a `walkthrough-demo/` folder and touches nothing else.
 2. For real work, open the Walkthrough view in the activity bar, paste a ticket and press **Start walkthrough**.
 
+## Starting from another tool
+
+Open `vscode://derwine.agent-walkthrough/start?plan=/abs/path/plan.md` (for example `open "<url>"` on macOS). The extension asks you to confirm, then starts a walkthrough using the plan file as the ticket.
+
+Optional parameters:
+
+- `folder=/abs/path/project`: the folder to work in. It is created if it does not exist, then opened in a new VS Code window, and the walkthrough starts there. Without it, the first folder of the current window is used.
+- `approved=1`: the plan was already approved elsewhere (for example in chat). The agent's first plan is accepted without asking again. If you later change direction, the new plan still needs your approval.
+
+While it runs, and when it ends, the extension writes `walkthrough-status.json` next to the plan file: `outcome` is `running`, `done`, `stopped` or `error`, plus the phase, message and the list of steps. A caller can poll that file to know when to continue.
+
 ## Controls
 
 | Action | Windows / Linux | macOS |

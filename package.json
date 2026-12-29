@@ -38,7 +38,10 @@
     "type": "git",
     "url": "https://github.com/derwine/agent-walkthrough.git"
   },
-  "activationEvents": [],
+  "activationEvents": [
+    "onUri",
+    "onStartupFinished"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false
